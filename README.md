@@ -38,11 +38,7 @@ track-benchmark \
   --csv artifacts/kcf-metrics.csv
 ```
 
-Press `q` or Escape to stop an interactive run. The original launcher remains available for compatibility:
-
-```bash
-python advanced_real_time_object_tracking.py --help
-```
+Press `q` or Escape to stop an interactive run.
 
 ## Python API
 
