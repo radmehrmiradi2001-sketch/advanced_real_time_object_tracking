@@ -1,96 +1,74 @@
-Advanced Real-Time Object Tracking
+# Object Tracking Benchmark
 
-A real-time object tracking system built with OpenCV and NumPy. This project demonstrates how to detect and track objects frame by frame using classical tracking algorithms, providing a lightweight alternative to deep learning–based trackers.
+A reproducible, multi-object benchmark for classical OpenCV trackers. It creates a deterministic synthetic scene, tracks every target independently, and reports both tracker reliability and bounding-box accuracy.
 
-⸻
+## Highlights
 
-✨ Features
-	•	Real-time object tracking from webcam or video file.
-	•	Multiple tracker support (e.g., KCF, CSRT, MOSSE depending on OpenCV build).
-	•	ROI (Region of Interest) selection for initializing the tracker.
-	•	Frame-by-frame visualization with bounding boxes.
-	•	Minimal dependencies (NumPy + OpenCV).
+- Multi-object benchmarking with CSRT, KCF, MOSSE, MIL, MedianFlow, Boosting, or TLD when available in the installed OpenCV build
+- Repeatable scenes through a configurable random seed
+- Per-frame Intersection over Union (IoU), update success rate, and effective FPS
+- Optional annotated MP4 and machine-readable CSV exports
+- Headless operation for servers and CI
+- Typed, reusable Python API plus a concise command-line interface
 
-⸻
+## Installation
 
-🧩 Repository contents
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
 
-advanced_real_time_object_tracking.py   # main script (tracking logic + CLI)
+`opencv-contrib-python` is used because several classical trackers are part of OpenCV's contrib distribution.
 
+## Quick start
 
-⸻
+```bash
+# Interactive benchmark
+track-benchmark --tracker CSRT --targets 3
 
-🚀 Quick start
+# Repeatable, headless benchmark with artifacts
+track-benchmark \
+  --tracker KCF \
+  --targets 5 \
+  --frames 600 \
+  --seed 42 \
+  --headless \
+  --video artifacts/kcf-run.mp4 \
+  --csv artifacts/kcf-metrics.csv
+```
 
-# 1) Create & activate a virtual environment (recommended)
-python -m venv .venv && source .venv/bin/activate  # on Windows: .venv\Scripts\activate
+Press `q` or Escape to stop an interactive run. The original launcher remains available for compatibility:
 
-# 2) Install deps
-pip install -U pip
-pip install numpy opencv-python
+```bash
+python advanced_real_time_object_tracking.py --help
+```
 
-# 3) Run object tracker with webcam
-python advanced_real_time_object_tracking.py --source 0
+## Python API
 
-# 4) Or track objects in a video file
-python advanced_real_time_object_tracking.py --source path/to/video.mp4
+```python
+from object_tracking_benchmark import BenchmarkConfig, TrackingBenchmark
 
-During the first run, select a region of interest (ROI) with your mouse. The tracker will then follow the selected object across frames.
+result = TrackingBenchmark(
+    BenchmarkConfig(tracker="CSRT", target_count=4, seed=7, display=False)
+).run()
 
-⸻
+print(result.success_rate, result.mean_iou, result.effective_fps)
+```
 
-⚙️ CLI usage
+## Metrics
 
-python advanced_real_time_object_tracking.py \
-  --source <path_or_index>   # video path or webcam index (default: 0) \
-  --tracker <name>           # tracking algorithm (default: CSRT)
+- **Success rate**: fraction of tracker updates reported as successful.
+- **Mean IoU**: average overlap between predicted and ground-truth boxes; 1.0 is exact.
+- **Effective FPS**: end-to-end frames processed per second on the current machine.
 
-Example:
+Synthetic results are useful for repeatable comparisons, but they do not replace evaluation on real-world datasets with occlusion, lighting changes, and camera motion.
 
-python advanced_real_time_object_tracking.py --source video.mp4 --tracker KCF
+## Development
 
+```bash
+pytest
+ruff check .
+```
 
-⸻
-
-🛠️ Supported trackers
-
-Depending on your OpenCV build:
-	•	CSRT – accurate, slower.
-	•	KCF – fast, robust for simple cases.
-	•	MOSSE – very fast, less accurate.
-	•	MIL, TLD, MedianFlow, Boosting – other classical options.
-
-⸻
-
-📦 Requirements
-	•	Python ≥ 3.8
-	•	numpy
-	•	opencv-python
-
-Example requirements.txt:
-
-numpy>=1.24
-opencv-python>=4.8
-
-
-⸻
-
-🧭 Tips
-	•	For best results, choose a clear and well-defined ROI.
-	•	Use CSRT for accuracy, MOSSE for speed.
-	•	Works best on stable lighting and minimal motion blur.
-	•	Tracking may fail under occlusion — reselect ROI if needed.
-
-⸻
-
-🧱 Roadmap (ideas)
-	•	Add multi-object tracking support.
-	•	Integrate deep learning–based object detectors for auto-initialization.
-	•	Save output video with tracked bounding boxes.
-	•	Benchmark tracker performance.
-
-⸻
-
-🙌 Acknowledgments
-	•	Built with OpenCV’s tracking API.
-	•	Inspired by classical CV approaches for lightweight, real-time applications.
+The package separates configuration, benchmark execution, metrics, and CLI concerns so new scenes, trackers, and reports can be added without growing a monolithic script.
